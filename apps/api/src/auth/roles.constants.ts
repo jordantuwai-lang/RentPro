@@ -15,3 +15,12 @@ export const CLAIMS_ROLES = [
 export const FINANCE_ROLES = [
   'ADMIN', 'LEADERSHIP', 'FINANCE_MANAGER', 'OPS_MANAGER', 'BRANCH_MANAGER',
 ] as const;
+
+// Who may change hire rates and vehicle classes
+export const RATE_ADMIN_ROLES = ['ADMIN', 'LEADERSHIP', 'OPS_MANAGER'] as const;
+
+// Who may add or change vehicles, their status and their photos
+export const FLEET_ROLES = [
+  'ADMIN', 'LEADERSHIP', 'OPS_MANAGER', 'BRANCH_MANAGER', 'FLEET_MANAGER',
+  'FLEET_COORDINATOR',
+] as const;

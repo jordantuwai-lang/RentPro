@@ -151,6 +151,7 @@ export class ReservationsController {
   }
 
   @Post(':id/schedule')
+  @Roles(...OPS_ROLES)
   addToSchedule(@Param('id') id: string, @Body() body: AddToScheduleDto) {
     return this.reservationsService.addToSchedule(id, body);
   }

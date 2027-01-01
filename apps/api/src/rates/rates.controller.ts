@@ -1,14 +1,19 @@
 import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { RatesService } from './rates.service';
 import { ClerkAuthGuard } from '../auth/clerk.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { OPS_ROLES, RATE_ADMIN_ROLES } from '../auth/roles.constants';
 import { CreateVehicleClassDto, UpdateVehicleClassDto, SetRateDto } from './rates.dto';
 
 @Controller('rates')
-@UseGuards(ClerkAuthGuard)
+@UseGuards(ClerkAuthGuard, RolesGuard)
+@Roles(...RATE_ADMIN_ROLES) // default for every route; reads are opened up below
 export class RatesController {
   constructor(private readonly ratesService: RatesService) {}
 
   @Get('classes')
+  @Roles(...OPS_ROLES)
   findAllClasses() {
     return this.ratesService.findAllClasses();
   }
@@ -24,6 +29,7 @@ export class RatesController {
   }
 
   @Get('history')
+  @Roles(...OPS_ROLES)
   getRateHistory(
     @Query('branchId') branchId: string,
     @Query('vehicleClassId') vehicleClassId: string,
@@ -32,6 +38,7 @@ export class RatesController {
   }
 
   @Get()
+  @Roles(...OPS_ROLES)
   getCurrentRates(@Query('branchId') branchId: string) {
     return this.ratesService.getCurrentRates(branchId);
   }

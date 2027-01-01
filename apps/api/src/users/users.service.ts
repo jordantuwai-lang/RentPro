@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto, UpdateUserDto } from './users.dto';
+import { SAFE_USER_SELECT } from './user-select';
 
 @Injectable()
 export class UsersService {
@@ -8,31 +9,39 @@ export class UsersService {
 
   findAll() {
     return this.prisma.user.findMany({
-      include: { branch: true },
+      select: { ...SAFE_USER_SELECT, branch: true },
     });
   }
 
   findOne(id: string) {
     return this.prisma.user.findUnique({
       where: { id },
-      include: { branch: true },
+      select: { ...SAFE_USER_SELECT, branch: true },
     });
   }
 
   create(data: CreateUserDto) {
-    return this.prisma.user.create({ data });
+    return this.prisma.user.create({ data, select: SAFE_USER_SELECT });
   }
 
   update(id: string, data: UpdateUserDto) {
     return this.prisma.user.update({
       where: { id },
       data,
+      select: SAFE_USER_SELECT,
     });
   }
 
   // ─── Driver location ──────────────────────────────────────────────────────────
 
-  updateLocation(id: string, lat: number, lng: number) {
+  async updateLocation(id: string, clerkId: string, lat: number, lng: number) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { clerkId: true },
+    });
+    if (!clerkId || user?.clerkId !== clerkId) {
+      throw new ForbiddenException('You can only update your own location');
+    }
     return this.prisma.user.update({
       where: { id },
       data: {

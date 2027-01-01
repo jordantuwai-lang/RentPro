@@ -9,17 +9,17 @@ import {
   AddDeliveryPhotoDto,
 } from './logistics.dto';
 import { isBranchFiltered } from '../common/branch-filter';
+import { SAFE_USER_SELECT } from '../users/user-select';
 
 const DELIVERY_INCLUDE = {
   reservation: {
     include: {
       customer: true,
       vehicle: { include: { branch: true } },
-      paymentCards: true,
       additionalDrivers: true,
     },
   },
-  driver: true,
+  driver: { select: SAFE_USER_SELECT },
 } as const;
 
 function branchFilter(branchId?: string) {

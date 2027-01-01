@@ -1,24 +1,31 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { FleetService } from './fleet.service';
 import { ClerkAuthGuard } from '../auth/clerk.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { ALL_STAFF, FLEET_ROLES } from '../auth/roles.constants';
 import { CreateVehicleDto, UpdateVehicleDto, UpdateVehicleStatusDto, AddPhotoDto } from './fleet.dto';
 
 @Controller('fleet')
-@UseGuards(ClerkAuthGuard)
+@UseGuards(ClerkAuthGuard, RolesGuard)
+@Roles(...FLEET_ROLES) // default for every route; reads are opened up below
 export class FleetController {
   constructor(private readonly fleetService: FleetService) {}
 
   @Get()
+  @Roles(...ALL_STAFF)
   findAll(@Query('branchId') branchId?: string) {
     return this.fleetService.findAll(branchId);
   }
 
   @Get('summary')
+  @Roles(...ALL_STAFF)
   getSummary(@Query('branchId') branchId?: string) {
     return this.fleetService.getFleetSummary(branchId);
   }
 
   @Get(':id')
+  @Roles(...ALL_STAFF)
   findOne(@Param('id') id: string) {
     return this.fleetService.findOne(id);
   }
@@ -39,6 +46,7 @@ export class FleetController {
   }
 
   @Get(':id/photos')
+  @Roles(...ALL_STAFF)
   getPhotos(@Param('id') id: string) {
     return this.fleetService.getPhotos(id);
   }

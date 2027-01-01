@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBranchDto, UpdateBranchDto } from './branches.dto';
+import { SAFE_USER_SELECT } from '../users/user-select';
+
+const BRANCH_INCLUDE = { users: { select: SAFE_USER_SELECT }, vehicles: true } as const;
 
 @Injectable()
 export class BranchesService {
@@ -8,14 +11,14 @@ export class BranchesService {
 
   findAll() {
     return this.prisma.branch.findMany({
-      include: { users: true, vehicles: true },
+      include: BRANCH_INCLUDE,
     });
   }
 
   findOne(id: string) {
     return this.prisma.branch.findUnique({
       where: { id },
-      include: { users: true, vehicles: true },
+      include: BRANCH_INCLUDE,
     });
   }
 
