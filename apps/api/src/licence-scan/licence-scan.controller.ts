@@ -1,4 +1,13 @@
-import { Controller, Post, Body, Logger } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  Body,
+  Controller,
+  Logger,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { ClerkAuthGuard } from '../auth/clerk.guard';
 
 interface AnthropicContentBlock {
   type: string;
@@ -6,18 +15,31 @@ interface AnthropicContentBlock {
 }
 
 @Controller('licence-scan')
+@UseGuards(ClerkAuthGuard)
 export class LicenceScanController {
   private readonly logger = new Logger(LicenceScanController.name);
 
   @Post()
   async scan(@Body() body: { base64: string; mediaType: string }) {
-    this.logger.debug(`Request received, mediaType: ${body.mediaType}, base64 length: ${body.base64?.length}`);
+    const base64 = typeof body?.base64 === 'string' ? body.base64.trim() : '';
+    const mediaType = typeof body?.mediaType === 'string' ? body.mediaType.trim() : '';
+
+    if (!base64 || !mediaType || !mediaType.startsWith('image/')) {
+      throw new BadRequestException('A valid image payload is required.');
+    }
+
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) {
+      throw new BadGatewayException('Anthropic API key is not configured.');
+    }
+
+    this.logger.debug(`Request received, mediaType: ${mediaType}, base64 length: ${base64.length}`);
 
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
+        'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
@@ -29,7 +51,7 @@ export class LicenceScanController {
             content: [
               {
                 type: 'image',
-                source: { type: 'base64', media_type: body.mediaType, data: body.base64 },
+                source: { type: 'base64', media_type: mediaType, data: base64 },
               },
               {
                 type: 'text',
@@ -42,8 +64,16 @@ export class LicenceScanController {
     });
 
     this.logger.debug(`Anthropic response status: ${response.status}`);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      this.logger.error(`Anthropic licence scan failed (${response.status}): ${errorText}`);
+      throw new BadGatewayException('Licence scan failed while contacting Anthropic.');
+    }
+
     const data = await response.json() as { content?: AnthropicContentBlock[] };
     const text = data.content?.find((b) => b.type === 'text')?.text ?? '';
+
     return { text };
   }
 }
